@@ -1,0 +1,466 @@
+[
+  {
+    "title": "Exploring Text-to-Cypher: Integrating Ollama, MCP, and Spring AI",
+    "url": "https://jmhreif.com/blog/2025/spring-ai-mcp/",
+    "date": "2025-09-10",
+    "year": 2025,
+    "tags": ["spring", "ai", "mcp", "client", "genai"],
+    "content": "When text-to-query approaches emerged, particularly text2cypher, the author initially questioned their practical value given accuracy limitations. However, evolving technologies have demonstrated how such approaches add flexibility to rigid applications previously restricted to answering pre-defined questions with limited parameters.\n\nThe Model Context Protocol (MCP) further expanded possibilities by offering reusable methods for consistent connections to various technologies and services. This post explores building an application supporting text-to-cypher through the Neo4j MCP Cypher server, Ollama local LLM, and Spring AI.\n\nNeo4j MCP Cypher Server: Neo4j provides multiple MCP servers, with the Cypher server offering three tools: retrieving the database schema, executing read queries, and executing write queries. This combination enables sending natural-language questions and having tools generate appropriate Cypher queries, execute them, and return results.\n\nProject Setup and MCP Configuration: First, create a Spring AI application with LLM dependencies. The author used Ollama, a local model running on the machine without sending data externally. The Spring AI MCP client dependency enables connecting to MCP servers. A note on Ollama: The author tested multiple model families. Mistral (7 billion parameters, the default) yielded mediocre results. Gemma doesn't support tool access, making it incompatible with MCP integration. Qwen3 (30 billion parameters) provided solid results, though its recent 'thinking' mode inclusion creates verbose outputs that Spring AI doesn't currently disable.\n\nThe Neo4j Cypher MCP server's GitHub repository provides connection guidance. Create mcp-servers.json in src/main/resources with server configuration including command, args, and environment variables for NEO4J_URI, NEO4J_USERNAME, NEO4J_PASSWORD, and NEO4J_DATABASE. Add properties to application.properties for the Ollama chat model, MCP client stdio settings, and logging configuration.\n\nTesting MCP Connection: Create AiController.java with a ChatClient and SyncMcpToolCallbackProvider. The controller includes a debug endpoint that lists available MCP tools, revealing three tools: schema retrieval, read queries, and write queries for Neo4j.\n\nBuilding Text-to-Cypher: Add a text2cypher endpoint that accepts a question parameter and constructs a prompt directing the LLM through specific steps: call get_neo4j_schema, generate Cypher, execute via read_neo4j_cypher, and return results. The chatClient processes the request and returns results.\n\nRunning the Application: Test with sample queries like 'What entities are in the database?', 'What books did Emily Dickinson write?', and 'Which books have the most reviews?' Results are prefaced by a think block containing the model's reasoning process.\n\nConclusion: The post demonstrates building a Spring AI application combining Spring AI, MCP, and Ollama. The process involved setting up dependencies, pulling an Ollama model, configuring MCP server connections, and testing connectivity. The final application accepts natural-language questions, converts them to Cypher queries via MCP tools, executes them against Neo4j, and returns both the query and results."
+  },
+  {
+    "title": "Quarkus Neo4j: How to build a Quarkus app with Neo4j",
+    "url": "https://jmhreif.com/blog/2025/quarkus-app-starter/",
+    "date": "2025-05-30",
+    "year": 2025,
+    "tags": ["java", "neo4j", "quarkus", "framework"],
+    "content": "The author recently explored Quarkus, a framework designed as a Kubernetes-native Java framework that reduces application footprint for cloud deployments. She decided to document her learning journey by building a sample application.\n\nCreating a Project: The author recommends using the Quarkus online code generator at code.quarkus.io, similar to Spring Initializr. Users should specify a project name and add three dependencies: Neo4j client, RESTEasy Classic, and RESTEasy Classic JSON-B. After generating and unzipping the project, developers can test the default /hello endpoint using ./mvnw quarkus:dev.\n\nSetup Requirements: To use object graph mapping capabilities, the project requires the neo4j-ogm-quarkus library (v3.14.0), which currently only supports Quarkus 3.22.1. The author provides instructions to downgrade the Quarkus platform version in the pom.xml file and add the OGM dependency. In the application.properties file, developers need to configure Neo4j connection details including URI, username, password, and OGM configuration for temporal data type mapping.\n\nDomain Classes: The application models a coffee shop with four main entities: Order, Receipt, Staff, and Customer. The Order class uses @NodeEntity annotation for mapping to Neo4j nodes, @Id annotation for the primary identifier (transactionId), and properties for orderId, orderDate, orderTime, and inStore status. Similar structures define Staff and Customer classes with their respective properties.\n\nRelationships: A Receipt class demonstrates relationship mapping with properties. It uses @RelationshipEntity annotation for the BOUGHT relationship, @StartNode and @EndNode annotations pointing to Customer and Order, and properties for itemsInOrder and orderTotal. The Order class references relationships back to Receipt and Staff using @Relationship annotations with direction specifications.\n\nRepository Implementation: The OrderRepository class demonstrates data access patterns using OGM's SessionFactory. The author shows how to write a Cypher query that retrieves orders with related customer and staff information, using OGM to automatically map results to domain objects.\n\nREST Endpoint: The OrderResource class creates a REST API using Quarkus conventions with @RequestScoped, @Path('/orders'), @GET and @Produces annotations, and dependency injection of the repository.\n\nTesting: The application can be tested with two endpoints: the default /hello and the new /orders endpoint that returns order entities with their relationships in JSON format.\n\nConclusion: The author summarizes key accomplishments: creating a Quarkus application, connecting to Neo4j, mapping domain entities using OGM, running Cypher queries, and exposing data through REST endpoints."
+  },
+  {
+    "title": "Basic OGM: Object Mapping in the Neo4j Java Driver",
+    "url": "https://jmhreif.com/blog/2025/neo4j-java-object-mapping/",
+    "date": "2025-05-19",
+    "year": 2025,
+    "tags": ["java", "neo4j", "object-mapping", "ogm"],
+    "content": "As of the Neo4j Java Driver 5.28.5, the driver now includes a basic object mapping feature. This allows you to map Java objects to Neo4j nodes and relationships without needing to do so manually or deal with raw results. Note: The driver's new object mapping is not a full-fledged Object Graph Mapping (OGM) solution.\n\nThe data set used is the Northwind graph, a sample database containing information about customers, orders, products, and suppliers.\n\nProject Setup: Generate a new Maven project, add Neo4j Java driver dependency (version 5.28.5 or later), create application.properties with Neo4j connection properties, and add Maven wrapper.\n\nDomain Model: The Order record contains orderID, orderDate (ZonedDateTime), and shippedDate (ZonedDateTime).\n\nQuerying and Mapping Results: The main method loads application properties, creates a Neo4j driver instance, verifies connectivity, then runs a Cypher query to retrieve orders. The .as(Order.class) method maps the raw result to the Order record type.\n\nQuerying and Mapping Graph Data: For connected data, extend with an OrderedProducts record containing orderID, orderDate, and a list of product names. The query matches Order-Product patterns, collects product names, and maps to the record.\n\nMore complex examples return a receipt format with OrderInvoice and LineItem records. The query finds customers, orders, and products, calculating order totals and collecting line items using COLLECT subqueries.\n\nThe driver cannot automatically infer how to map separate nodes and relationships into complex connected domains. Data from Neo4j must be returned in the nested entity format matching the domain model."
+  },
+  {
+    "title": "Intro to RAG: Foundations of Retrieval Augmented Generation, part 2",
+    "url": "https://jmhreif.com/blog/2025/intro-to-rag-pt2/",
+    "date": "2025-04-30",
+    "year": 2025,
+    "tags": ["rag", "vector", "graphrag", "vector-rag", "genai"],
+    "content": "This second part examines deeper architectural considerations for GenAI systems. The author conceptualizes GenAI systems as distinct layers: the LLM itself, semantic search functionality, retrieval queries, agents, and other components. Each layer introduces different value propositions while also adding complexity.\n\nVector RAG represents the foundation layer, using embeddings to enable semantic similarity searching across datasets. This approach retrieves contextually relevant information, allowing models to generate more precise responses. The limitation is that similarity doesn't always equate to relevance.\n\nGraph RAG addresses this gap by incorporating relationship context. By combining vector similarity search with graph database connectivity, this layer captures nuanced contextual information. Graph databases excel when data relationships prove critical to understanding meaning.\n\nAI Agents bridge the remaining gap, functioning as intermediaries accessing multiple data sources, APIs, and systems. They enable automation and autonomous decision-making but introduce significant complexity requiring careful coordination, memory management, and safety guardrails.\n\nThe Model Context Protocol (MCP) emerged as a standardized approach for connecting external resources to language models. Introduced by Anthropic, it functions as a template linking data sources, tools, and APIs to LLMs. The architecture comprises three components: the host (user-facing application), the client (agent-like connection manager), and the server (backend exposing tools and data).\n\nSelection criteria depend on specific use cases and data complexity. Simple vector similarity may suffice for straightforward accuracy requirements. Graph databases become necessary when context and relationships critically impact results. Agentic systems warrant adoption when numerous scattered, inconsistent data sources make unified storage impractical."
+  },
+  {
+    "title": "Intro to RAG: Foundations of Retrieval Augmented Generation, part 1",
+    "url": "https://jmhreif.com/blog/2025/intro-to-rag-foundations/",
+    "date": "2025-04-22",
+    "year": 2025,
+    "tags": ["rag", "vector", "llm", "learning", "genai"],
+    "content": "Retrieval Augmented Generation (RAG) is a method that enhances the capabilities of Large Language Models (LLMs) by integrating them with external knowledge sources. Retrieval: data retrieved from some external source outside the LLM. Augmented: adding to an LLM's training data with recent or private information. Generation: LLMs generate a response from probabilities.\n\nWhy RAG? It provides a way to dynamically add data to an LLM's knowledge, provides searchable access for all types of data storage, and allows technical experts to guide or limit the AI with defined tools, high-quality data, rules, and business logic.\n\nLarge Language Models (LLMs) are advanced AI systems designed to generate content by predicting probabilities of sequences within input data. They have limitations including hallucination from searching for recent/private data, traversing gaps in knowledge pathways, and insufficient context.\n\nVector Embeddings: A vector is a mathematical concept representing a line with magnitude and direction. In 2013, Google applied this to words (word2vec), creating numeric representations based on how words function within language. Word embeddings map words into a continuous vector space where semantically similar words are closer together. This was extended to any type of data (text, image, video, audio, etc).\n\nSimilarity Search: Finding data records most similar to a given query using techniques like k-Nearest Neighbors (k-NN) or approximate methods like k-ANN. Common metrics include cosine similarity (measuring angle between vectors) and euclidean distance (shortest point-to-point distance).\n\nVector databases are optimized to store and search these vector representations. Each LLM produces different embeddings, and each vector store optimizes similarity search differently."
+  },
+  {
+    "title": "GenAI blood, sweat, and tears: Loading data to Pinecone",
+    "url": "https://jmhreif.com/blog/2025/vector-graph-rag/",
+    "date": "2025-04-09",
+    "year": 2025,
+    "tags": ["rag", "vector", "data", "learning", "genai"],
+    "content": "The author built a demo connecting Spring AI to both Pinecone (vector database) and Neo4j (graph database), encountering several surprises. Using a book recommendations dataset previously worked with for a GenAI application.\n\nIssue #1: APIs, SDKs, and Rapid Change. The Pinecone Java SDK lacks functionality compared to the Python version. It doesn't support creating integrated indexes or upserting text. Spring Boot integration with Pinecone had connection issues. Neo4j's APOC library could interact with Pinecone but had alignment issues.\n\nIssue #2: Config. Pinecone displays a URI in its console, but Spring AI requires assembly of index name, environment, and region. The correct format: https://<indexName>-<projectId>.svc.<environment>.pinecone.io.\n\nIssue #3: JSON Format. Working with JSON Lines format where items are separated by newlines rather than commas within brackets. Used BufferedReader to process each line separately.\n\nIssue #4: Loading Data to Pinecone. Challenges included mapping JSON to Pinecone data structure, splitting and batching large datasets, and adjusting timeout configuration. Used TokenTextSplitter for text splitting and Lists.partition for batching 70,000 reviews in batches of 100. Increased timeout to 60 seconds to resolve completion errors.\n\nAlternative Embeddings: Also experimented with loading book descriptions to a separate index using computeIfAbsent to handle null values."
+  },
+  {
+    "title": "How-To: Use Cypher DSL for programmatic queries",
+    "url": "https://jmhreif.com/blog/2025/cypher-dsl-how-to/",
+    "date": "2025-02-06",
+    "year": 2025,
+    "tags": ["cypher", "dsl", "example", "how-to", "query language"],
+    "content": "Cypher DSL generates Cypher queries through methods supporting filtering, pattern-matching, and additional functionality. It provides type safety against injection attacks and enables query parsing beyond simple execution.\n\nThe existing documentation lacked comprehensive syntax coverage, with examples primarily in test format. The code repository utilizes JBang scripts with dependencies for the Neo4j Java Driver and Cypher DSL library.\n\nFinding nodes and filtering: Define entities as variables before using them in Cypher.match() calls. Examples show matching Product nodes, filtering by property values with withProperties(), and returning full objects with project(Cypher.asterisk()).\n\nFinding relationships and patterns: Build patterns matching products related to types related to categories. Relationships are defined within the match() method using relationshipTo() and relationshipFrom() methods.\n\nFiltering relationships and ordering results: Match relationships with connected nodes, filter using where() for quantities, return specific properties, order by quantity descending, and limit results."
+  },
+  {
+    "title": "Adventures in Git: Resetting repositories when you end up in a mess",
+    "url": "https://jmhreif.com/blog/2025/git-merge-rebase/",
+    "date": "2025-01-27",
+    "year": 2025,
+    "tags": ["git", "merge", "rebase", "prune", "reset"],
+    "content": "The author was working on an update to a Graphacademy Spring Data Neo4j course and things got out of sync, leading to merge conflict issues. The project structure involved an official code repository and a personal fork.\n\nWhat Happened: The author failed to sync the fork with the remote before making changes, leading to an out-of-sync commit log. Attempting to rebase resulted in multiple rounds of merge conflicts across several stages, ultimately producing results that were missing previously-made changes.\n\nEscaping the Mess: The solution involved resetting the local repository to match the remote using git fetch upstream/main, git reset --hard upstream/main, and git clean -xdf. Then cherry-picking specific commits with --no-commit flag to overlay changes without adding the original commits. This allowed consolidating two separate commits into one.\n\nCleanup: Removed old branches using git remote prune origin (with --dry-run first), then git branch -d for local branches."
+  },
+  {
+    "title": "Spring Data Neo4j: How to update an entity, Part 2",
+    "url": "https://jmhreif.com/blog/2025/sdn-update-methods/",
+    "date": "2025-01-17",
+    "year": 2025,
+    "tags": ["neo4j", "spring", "update", "application", "development"],
+    "content": "After working on a Spring Data Neo4j course, the author learned additional approaches for updating entities. Using a movie dataset example.\n\nSpring save() Method: The default save() method works for new entities but overwrites unincluded properties to null during updates.\n\nPatch Year Approach: Using a PATCH method to retrieve the existing entity, set only the desired property, then save. Requires the domain entity to be a class rather than a record (records are immutable).\n\nCustom Cypher Queries: Writing custom Cypher statements in the repository interface using @Query annotation. Allows targeting specific properties without overwriting others.\n\nProjections: Creating a view of the larger entity. Two types: interface projections (immutable) and DTO projections (mutable, better for updates). Two approaches: sending a projection object and saving as complete entity, or sending a full entity but saving only the projection-defined subset."
+  },
+  {
+    "title": "Gear Up for NODES 2024: What to Know",
+    "url": "https://jmhreif.com/blog/2024/gear-up-nodes-2024/",
+    "date": "2024-09-18",
+    "year": 2024,
+    "tags": ["neo4j", "graph", "database", "conference", "developer"],
+    "content": "NODES is a free, virtual conference run by Neo4j for developers, data scientists, and technical professionals. NODES 2024 is on November 7th, running across three regions with 24 hours of technical sessions across four tracks: Applications, AI, Data Science, and Graphs.\n\nPre-Conference Workshops (Road to NODES) include introduction to Neo4j, building applications with messaging platform integration, building GraphRAG applications, and graph visualization with Neo4j Bloom.\n\nSession highlights cover topics across Asia/Pacific, Europe, and Americas regions, including developer productivity for GenAI apps, demystifying Neo4j with APOC and Java, data modeling, metadata management, Cypher query optimization, Neo4j for Java developers, cybersecurity, knowledge graphs of IT landscapes, course material generation with Neo4j and Claude, GitHub graph analysis, food recommendation engines with LLMs, and personal knowledge vaults.\n\nThe author will present a session with Mark Heckler on Java's GenAI Era: Getting Spring, AI, and Neo4j Applications to Production."
+  },
+  {
+    "title": "Press the Easy Button: Organize a Virtual Conference Schedule with a Graph Database",
+    "url": "https://jmhreif.com/blog/2024/nodes-2024-schedule/",
+    "date": "2024-08-19",
+    "year": 2024,
+    "tags": ["neo4j", "graph", "database", "conference", "schedule"],
+    "content": "The author and a colleague organized the NODES 2024 schedule using Neo4j as the scheduling tool. The event received around 200 session submissions spanning three global regions and four technical tracks.\n\nSessionize stores data about sessions, speakers, and evaluations but couldn't display all information in a single view. The team exported data as spreadsheets, converted to CSV, and imported into Neo4j Desktop. The resulting data model connected sessions to speakers, topics, levels, ratings, and timezones.\n\nQueries enabled filtering sessions by region and rating threshold, identifying content gaps, and generating speaker cards for promotion. Neo4j provided fast, consistent solutions with easy requirement changes through data or query updates."
+  },
+  {
+    "title": "Spring AI Upgrade: Changes for Applications from 0.8 to 1.0",
+    "url": "https://jmhreif.com/blog/2024/spring-ai-update-10/",
+    "date": "2024-07-22",
+    "year": 2024,
+    "tags": ["genai", "rag", "spring-ai", "neo4j", "vector"],
+    "content": "Guide for transitioning Spring AI applications from version 0.8 to 1.0. Key changes include: EmbeddingClient refactored to EmbeddingModel type; Neo4jVectorStore requires an additional initializeSchema parameter; ChatClient restructured to ChatModel with a new layered architecture. The upgrade involved updating Spring Boot to 3.3.1 and Spring AI to 1.0.0-M1. A new 'advisors' feature was introduced for chat applications using RAG capabilities."
+  },
+  {
+    "title": "How to Run Neo4j on Kubernetes",
+    "url": "https://jmhreif.com/blog/2024/kubernetes-neo4j/",
+    "date": "2024-06-13",
+    "year": 2024,
+    "tags": ["k8s", "kubernetes", "containers", "orchestration", "neo4j"],
+    "content": "Kubernetes is an open-source container orchestration platform for automating deployment, scaling, and management of containerized applications. The deployment approach uses Helm charts with a values.yaml file specifying resources, password, and storage configurations. For running applications alongside the database, the post demonstrates deploying a Spring Boot application using Spring Data Neo4j with a Dockerfile and YAML deployment file. Environment variables externalize Neo4j connection details. A Service configuration exposes the application using a NodePort."
+  },
+  {
+    "title": "GenAI Starter Kit: Everything You Need to Build an Application with Spring AI in Java",
+    "url": "https://jmhreif.com/blog/2024/spring-ai-starter-kit/",
+    "date": "2024-05-23",
+    "year": 2024,
+    "tags": ["genai", "rag", "spring-ai", "neo4j", "vector"],
+    "content": "A pre-packaged starter kit for building GenAI applications with Spring AI in Java. The project uses Neo4j to store structured data alongside unstructured text data with vector embeddings. Four dependencies: Spring Web, OpenAI, Neo4j Vector Database, and Spring Data Neo4j.\n\nThe dataset consists of SEC filings from EDGAR containing companies, financial forms, and managers. The starter kit uses a pre-loaded Neo4j Aura cloud database. The SpringAiApplication class establishes beans for OpenAI client and Neo4j vector store. Domain classes include Chunk, Form, Company, and Manager. The controller accepts user questions, performs vector similarity search, executes Neo4j queries to retrieve connected entities for additional prompt context, and generates LLM responses."
+  },
+  {
+    "title": "NODES 2024: How to Submit a Technical Presentation",
+    "url": "https://jmhreif.com/blog/2024/nodes-2024-cfp/",
+    "date": "2024-05-09",
+    "year": 2024,
+    "tags": ["nodes2024", "developer", "conference", "virtual", "tech"],
+    "content": "Guide for submitting presentations to NODES 2024, a virtual event focused on graph data and technologies. Covers event research, topic selection, abstract writing, and submission elements. Key advice: be descriptive yet brief, explain jargon, show enthusiasm, maintain honesty, explicitly mention how graphs relate to your topic, and include authentic real-world experience with technical details. Submission deadline: June 15, 2024."
+  },
+  {
+    "title": "Spring AI: How to Write GenAI Applications with Java",
+    "url": "https://jmhreif.com/blog/2024/spring-ai-app/",
+    "date": "2024-05-01",
+    "year": 2024,
+    "tags": ["genai", "rag", "spring-ai", "neo4j", "vector"],
+    "content": "Spring AI provides Java developers with tools for constructing generative AI applications supporting LLMs and RAG. Project setup via Spring Initializr with dependencies: Spring Web, OpenAI, Neo4j Vector Database, and Spring Data Neo4j.\n\nThe example uses a Goodreads dataset with pre-generated embeddings. Domain entities include Book and Review classes. The controller receives search phrases, performs vector similarity searches, retrieves associated books through graph queries, and generates LLM responses using templated prompts. The prompt instructs the LLM to function as a book expert summarizing recommendations. Example queries include 'happy ending', 'encouragement', and 'high tech'."
+  },
+  {
+    "title": "Cypher Sleuthing: How to Get Data Types of Properties in Neo4j",
+    "url": "https://jmhreif.com/blog/2024/cypher-property-data-types/",
+    "date": "2024-03-12",
+    "year": 2024,
+    "tags": ["query", "data-types", "cypher", "neo4j"],
+    "content": "How to find data types of properties in Neo4j. Cypher functions type() and valueType() look deceiving but don't serve this purpose directly. The type() function returns relationship type strings. The valueType() function returns data type plus null status.\n\nThe solution uses APOC library functions: apoc.meta.cypher.type returns a single property's data type, and apoc.meta.cypher.types returns data types for all properties. Both return property types in string format and can handle lists as input."
+  },
+  {
+    "title": "Implementing RAG: How to write a graph retrieval query in LangChain",
+    "url": "https://jmhreif.com/blog/2024/rag-demo-retrieval/",
+    "date": "2024-02-15",
+    "year": 2024,
+    "tags": ["genai", "rag", "query", "langchain", "llm"],
+    "content": "How to write the retrieval query that supplements an LLM's answer using Python with LangChain. Uses SEC filings data with companies, financial forms, managers, and text chunks with vector embeddings.\n\nLangChain first calls db.index.vector.queryNodes() to find similar nodes, then adds the retrieval query to pull additional context. Retrieval queries must return three variables: text, score, and metadata.\n\nThe constructed query pulls CHUNK nodes from similarity search, retrieves connected Form, Person, Company, Manager, and Industry nodes using OPTIONAL MATCH, collects next and previous text chunks via NEXT relationships, and maps extra values in the metadata dictionary field."
+  },
+  {
+    "title": "How to pass a JSON object to a Spring Boot request",
+    "url": "https://jmhreif.com/blog/2024/sb-pass-json/",
+    "date": "2024-01-12",
+    "year": 2024,
+    "tags": ["spring-boot", "json", "pass-data", "json-object", "code"],
+    "content": "A practical solution for passing complex JSON objects to Spring Boot requests. Instead of manually constructing JSON in curl commands, store test data in a JSON file within the project's resources directory and reference it using the @ symbol syntax: curl localhost:8080/aircraft -d @src/main/resources/aircraft.json. Uses @RequestBody annotation in the controller to accept JSON payloads."
+  },
+  {
+    "title": "How to migrate Homebrew from Intel chip installation to Apple Silicon",
+    "url": "https://jmhreif.com/blog/2024/brew-migrate-silicon/",
+    "date": "2024-01-04",
+    "year": 2024,
+    "tags": ["mac", "silicon", "migration", "homebrew", "tools"],
+    "content": "The author discovered her Homebrew installation hadn't been migrated for Apple Silicon compatibility. The migration process involved four steps: 1) Run brew bundle dump to create a Brewfile, 2) Install Homebrew in /opt/homebrew using the official installation script, 3) Update PATH in shell profile, 4) Run brew bundle install to reinstall packages. After migration, additional steps resolved Poetry installation issues."
+  },
+  {
+    "title": "JBang: How to script with Java for data import from an API",
+    "url": "https://jmhreif.com/blog/2023/jbang-api-import/",
+    "date": "2023-11-02",
+    "year": 2023,
+    "tags": ["java", "scripting", "data-import", "api", "jbang"],
+    "content": "JBang provides a way to run Java code as a script, solving Java developers' long-lamented lack of a scripting capability. The author needed to import data from the Yelp Fusion API which requires headers, but APOC's header procedure is blocked by security in Neo4j Aura.\n\nThe script uses OkHttpClient for API requests with authorization headers, processes multiple Yelp categories (active, arts, food, hotelstravel, nightlife, pets, restaurants, shopping), and outputs results to a JSON file. Dependencies are specified as comments at the top of the JBang script. JBang can be installed via SDKMan with sdk install jbang."
+  },
+  {
+    "title": "Verify Connectivity: How to Check the Neo4j Connection from a Spring Boot Application",
+    "url": "https://jmhreif.com/blog/2023/sdn-verifyconnectivity/",
+    "date": "2023-09-08",
+    "year": 2023,
+    "tags": ["java", "spring-data-neo4j", "database", "spring-boot", "database connection"],
+    "content": "How to verify Neo4j connectivity from a Spring Boot application using the verifyConnectivity() method. Three approaches: 1) CommandLineRunner in main application class (functional but clutters code), 2) Separate configuration class (cleaner but requires running full app), 3) Dedicated test class (recommended best practice - runs independently without application overhead). The verifyConnectivity() method, part of the Neo4j Java Driver's Driver class, verifies connection and throws an exception if it fails."
+  },
+  {
+    "title": "ServiceUnavailableException: Connection to the database terminated.",
+    "url": "https://jmhreif.com/blog/2023/sdn-service-unavailable-exception/",
+    "date": "2023-08-15",
+    "year": 2023,
+    "tags": ["errors", "java", "spring-data-neo4j", "debugging", "spring-boot"],
+    "content": "Debugging a ServiceUnavailableException in Spring Data Neo4j when defining bidirectional relationships. The app worked with no relationships and one-directional relationships but failed with bidirectional ones.\n\nRoot cause: Spring Data Neo4j's derived findAll() method was traversing the entire graph network through highly-connected data, overwhelming the free Aura instance's memory. The solution involved writing a targeted custom query using @Query annotation that retrieved only one level deep, avoiding the cascade effect. Solutions for multi-hop queries include custom queries with explicit stopping points or increasing database memory."
+  },
+  {
+    "title": "How to Create a Spring Boot Application to Retrieve Data from Evernote",
+    "url": "https://jmhreif.com/blog/2023/evernote-api-app/",
+    "date": "2023-08-01",
+    "year": 2023,
+    "tags": ["java", "spring-data-neo4j", "data-import", "spring-boot", "xml", "html"],
+    "content": "The author built a Spring Boot application to extract notes from Evernote as part of a collaborative project to import second-brain application data into Neo4j. The process required an Evernote sandbox account, API key, and developer token. Used the Evernote Java SDK and Spring's @Value annotation for token injection. The EvernoteDemo class implements CommandLineRunner with a constructor establishing API authentication and a listNotes() method iterating through notebooks. Incremental integration proved more effective than bulk code migration."
+  },
+  {
+    "title": "Spring Data Neo4j: How to update an entity",
+    "url": "https://jmhreif.com/blog/2023/sdn-cypher-update-entity/",
+    "date": "2023-06-01",
+    "year": 2023,
+    "tags": ["errors", "java", "spring-data-neo4j", "debugging", "spring-boot"],
+    "content": "Three approaches for updating Neo4j entities when incorporating Kafka into a microservices project.\n\nApproach 1 - Java POJO: Retrieve existing entity, calculate new values in application code, then save. Cumbersome but keeps logic visible.\n\nApproach 2 - Update Non-Mapped Fields: Remove calculated fields from domain class, use custom @Query Cypher to handle calculations in the database. Cleaner application code but requires understanding complex parameter syntax.\n\nApproach 3 - On-Demand Calculation with View: Use @ReadOnlyProperty annotations so fields won't persist null values. Calculate values on-demand via Cypher queries without storing results. Cleanest code but potentially increases database load."
+  },
+  {
+    "title": "NoSuchBeanDefinitionException: No matching TransactionManager bean found for qualifier 'reactiveTransactionManager'",
+    "url": "https://jmhreif.com/blog/2022/no-such-bean-definition-exception/",
+    "date": "2022-12-13",
+    "year": 2022,
+    "tags": ["errors", "java", "spring-data-neo4j", "debugging", "spring-boot"],
+    "content": "Error encountered when implementing a write method in a Spring Data Neo4j reactive microservice. Read requests worked but writes triggered the error. The solution required manually configuring a ReactiveNeo4jTransactionManager bean.\n\nNeo4j's driver uniquely bundles both imperative and reactive capabilities, causing Spring Boot to deliberately disable reactive transaction manager autoconfiguration. The author compared autoconfiguration reports between read-only and write-enabled versions, confirming the root cause."
+  },
+  {
+    "title": "Journeys in Java, Level 10: Service Discovery with Eureka",
+    "url": "https://jmhreif.com/blog/2022/microservices-level10/",
+    "date": "2022-11-01",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Spring Cloud Netflix Eureka enables service discovery without embedding instance-specific details into code. Setting up the Eureka server requires minimal configuration: port 8761, disabling self-registration, and the @EnableEurekaServer annotation.\n\nThe author chose config-first approach over discovery-first to minimize Docker Compose startup delays. Existing services were retrofitted as Eureka clients by adding the Netflix Eureka client dependency. Service2 replaced hardcoded hostnames with load-balanced WebClient using application names. The Eureka dashboard displays registered applications confirming successful integration."
+  },
+  {
+    "title": "Journeys in Java, Level 9: Docker compose all the things",
+    "url": "https://jmhreif.com/blog/2022/microservices-level9/",
+    "date": "2022-09-21",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Consolidating all microservices under Docker Compose orchestration. The configuration service was containerized first, moving from OpenJDK to Azul's base image. Container startup timing issues required implementing restart: on-failure policy.\n\nSpring Retry was incorporated for resilience with three dependencies: spring-retry, spring-boot-starter-aop, and spring-boot-starter-actuator. @EnableRetry and @Retryable annotations enabled automatic retry attempts. The final system orchestrates MongoDB container, configuration service, three backing services, and a user-facing interface connecting to Neo4j cloud."
+  },
+  {
+    "title": "Journeys in Java, Level 8: Add MongoDB to Spring Cloud Config",
+    "url": "https://jmhreif.com/blog/2022/microservices-level8/",
+    "date": "2022-08-08",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Extending Spring Cloud Config to manage MongoDB credentials alongside Neo4j. Created a new YAML file for MongoDB credentials (URI and database name) committed to the git repository the config server monitors. MongoDB-connected services (service1, service3) received Spring Cloud Config client dependencies, replacing direct database credential properties with config server references at localhost:8888."
+  },
+  {
+    "title": "Journeys in Java, Level 7: Externalize Microservice Configuration",
+    "url": "https://jmhreif.com/blog/2022/microservices-level7/",
+    "date": "2022-07-14",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Setting up Spring Cloud Config to externalize database credentials. Created a config server application using Spring Initializr with @EnableConfigServer annotation on port 8888. Configuration stored in a git-tracked YAML file (neo4j-client.yaml) containing Neo4j URI, database, username, and password.\n\nService4 (Neo4j microservice) modified as config client by adding spring-cloud-starter-config dependency. The spring.application.name must match the config file name. Database credential properties removed from service4 in favor of config server references."
+  },
+  {
+    "title": "Journeys in Java, Level 6: Build a Microservice with Neo4j",
+    "url": "https://jmhreif.com/blog/2022/microservices-level6/",
+    "date": "2022-06-21",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Expanding the microservices system with Neo4j AuraDB for book review data. Graph databases excel at analyzing connected entities through structural relationships. Service4 uses Spring Reactive Web, Lombok, and Spring Data Neo4j dependencies on port 8083.\n\nThe Review domain class uses @Node annotation. The repository extends ReactiveCrudRepository with derived query findFirst1000By() and a custom Cypher query for book-specific reviews. Three endpoints: health check at /neo, reviews retrieval, and book-specific review lookup."
+  },
+  {
+    "title": "Journeys in Java, Level 5: Manage Microservices with Docker Compose",
+    "url": "https://jmhreif.com/blog/2022/microservices-level5/",
+    "date": "2022-04-21",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Using Docker Compose to orchestrate three Spring Boot applications plus MongoDB. Each service received a Dockerfile with OpenJDK 11 base image and liveCheck() endpoints. A custom network named 'goodreads' allows containers to reference each other by name instead of IP addresses. Environment variables externalize database connections and hostname configurations. depends_on ensures proper startup order."
+  },
+  {
+    "title": "Journeys in Java, Level 4: Building an Empire of Microservices",
+    "url": "https://jmhreif.com/blog/2022/microservices-level4/",
+    "date": "2022-03-31",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Introducing a third service for author data from MongoDB. The dataset from UCSD Book Graph contains approximately 10,000 books and 12,000 authors. Service3 operates on port 8082 with Spring Reactive Web, Lombok, and Spring Data Reactive MongoDB dependencies. The Author domain class includes mongoId, author_id, name, average_rating, ratings_count, and text_reviews_count. The AuthorController exposes a /db/authors endpoint."
+  },
+  {
+    "title": "Data Tool Decision Tree: Reduce Data Cleaning Time",
+    "url": "https://jmhreif.com/blog/2022/data-cleaning-goodreads/",
+    "date": "2022-03-23",
+    "year": 2022,
+    "tags": ["data", "data manipulation", "command line", "tools"],
+    "content": "The author needed to reduce a large UCSD Book Graph dataset (2.3 million books) to approximately 10,000 for demos. Used jq for removing specific JSON fields (reducing 9.2GB to 1.89GB) and head command for trimming rows. For selecting matching authors based on the trimmed book file, command line tools proved too complex.\n\nThe solution: a decision tree for choosing data tools. Row/field structure operations use command line tools (jq for JSON, csvkit for CSV, head/tr for plain text). Value operations with conditional logic use databases. The author imported data into Neo4j, used APOC to selectively import matching authors, then exported the subset."
+  },
+  {
+    "title": "Journeys in Java, Level 3: Building an Empire of Microservices",
+    "url": "https://jmhreif.com/blog/2022/microservices-level3/",
+    "date": "2022-02-11",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Upgrading from embedded MongoDB to a standalone instance in a Docker container with imported Goodreads data. The Dockerfile uses MongoDB's base image with port 27017 exposed. Data loaded from a Kaggle Goodreads CSV file using a shell script.\n\nThe Spring Data MongoDB dependency upgraded from embedded test to production-style reactive library. Application.properties updated with full URI including database name. Domain class field names updated to match database property names (bookId to bookID, author to authors)."
+  },
+  {
+    "title": "Journeys in Java, Level 2: Building an Empire of Microservices",
+    "url": "https://jmhreif.com/blog/2022/microservices-level2/",
+    "date": "2022-01-27",
+    "year": 2022,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Introducing a book data model with embedded MongoDB using Flapdoodle. The Book entity uses Lombok's @Data annotation with id, title, and author fields. BookRepository extends ReactiveCrudRepository. A CommandLineRunner populates four sample books. Service 2's WebClient calls service 1's /db/books endpoint and maps responses to Book objects. This progression layers data persistence into the microservices architecture."
+  },
+  {
+    "title": "Journeys in Java, Level 1: Building an Empire of Microservices",
+    "url": "https://jmhreif.com/blog/2021/microservices-level1/",
+    "date": "2021-12-21",
+    "year": 2021,
+    "tags": ["java", "microservices", "applications", "development", "spring-boot"],
+    "content": "Starting a microservices project with two Spring Boot applications communicating via REST. Service 1 (port 8081) exposes a simple /text endpoint returning 'Hello, World!' Service 2 (port 8080) uses WebClient to call Service 1 and return the result. Generated via Spring Initializr with Spring Reactive Web and Lombok dependencies.\n\nWhy Microservices? Traditional monoliths bundle diverse functionalities creating inefficiencies. Microservices decompose applications into independent mini-applications enabling easier code location, granular scaling, isolated changes, and contained failures."
+  },
+  {
+    "title": "What I Learned Going from Intel to Apple Silicon",
+    "url": "https://jmhreif.com/blog/2021/docker-intel-to-m1/",
+    "date": "2021-11-04",
+    "year": 2021,
+    "tags": ["docker", "m1", "migrate", "learning", "upgrade"],
+    "content": "Migration experience from Intel to Apple M1 silicon. The transition was smoother than expected. Key learnings about Docker: multi-platform images support multiple architectures (check Docker Hub tags). MySQL only supports amd64, MariaDB supports both. Neo4j had a separate arm64 image.\n\nBuildx tool allows building Docker images for platforms different from your machine's architecture. Old Docker images needed rebuilding: MariaDB and MongoDB worked by pulling updated multi-platform base images. Neo4j required updating the Dockerfile to use the arm64 image."
+  },
+  {
+    "title": "Container Upgrade - Experiences Updating Three Databases",
+    "url": "https://jmhreif.com/blog/2021/docker-container-upgrade/",
+    "date": "2021-10-15",
+    "year": 2021,
+    "tags": ["docker", "neo4j", "mongodb", "mariadb", "upgrade", "container"],
+    "content": "Upgrading Docker containers for MariaDB, MongoDB, and Neo4j for a demo project. Common changes: updating Dockerfile author syntax from MAINTAINER to LABEL. All three base images support multiple architectures.\n\nMariaDB: straightforward rebuild. MongoDB: similar process with port 27017. Neo4j: updated to version 4.4.1, added HTTPS port 7473 exposure, uses ports 7474 (HTTP) and 7687 (BOLT). Useful Docker commands: docker start/stop/rm for container management, docker exec -it for SSH access."
+  },
+  {
+    "title": "Winter to Spring: Migrating from Spring Data Neo4j 5 to 6, Part 3",
+    "url": "https://jmhreif.com/blog/2021/migrate-sdn-part3/",
+    "date": "2021-09-22",
+    "year": 2021,
+    "tags": ["spring", "neo4j", "applications", "development", "migration"],
+    "content": "Migrating from SDN6 imperative to SDN6 reactive. Reactive programming built on the reactive manifesto principles allows participants to reduce or expand data flow capacity. Two reactive dependencies added to pom.xml.\n\nRepositories change from Neo4jRepository to ReactiveNeo4jRepository. Return types change to Mono (0 or 1 values) or Flux (0 to n values), enabling back pressure control to prevent system overwhelm. Tests use ReactiveNeo4jTemplate and StepVerifier instead of assert statements."
+  },
+  {
+    "title": "Java 17: Explore the newly-released Java version in a graph database!",
+    "url": "https://jmhreif.com/blog/2021/java17-graph-explore/",
+    "date": "2021-09-14",
+    "year": 2021,
+    "tags": ["java", "neo4j", "analysis", "cypher", "queries"],
+    "content": "Exploring Java 17 release data from the Java Almanac dataset in a Neo4j graph database. The data from javaalmanac.io contains JDK library changes organized as JSON files with diff files between versions.\n\nData model connects JavaVersion entities to VersionDiff entities with FROM_NEWER and FROM_OLDER relationships, plus HAS_DELTA relationships to change details. Queries analyze: changes between versions 16 and 17 (mostly method changes), java.time package changes (classes, methods, fields, interfaces), and new/removed/modified items (significant additions, some 'notmodified' items). Built import using Cypher statements with APOC plugin."
+  },
+  {
+    "title": "Winter to Spring: Migrating from Spring Data Neo4j 5 to 6, Part 2",
+    "url": "https://jmhreif.com/blog/2021/migrate-sdn-part2/",
+    "date": "2021-09-09",
+    "year": 2021,
+    "tags": ["spring", "neo4j", "applications", "development", "migration"],
+    "content": "Upgrading from SDN5/OGM to SDN6 imperative. Spring Boot upgraded from 2.3.7 to 2.5.4, Java from 1.8 to 11. Connection properties prefix changes from spring.data.neo4j to spring.neo4j.\n\nAnnotation changes: @NodeEntity becomes @Node, @RelationshipEntity becomes @RelationshipProperties. Custom type converters refactored from AttributeConverter to GenericConverter pattern. Projections evolve from @QueryResult to interface-based and class-based projections. Cypher queries return distinct patterns matching native behavior. Custom converters registered as beans using Neo4jConversions."
+  },
+  {
+    "title": "Winter to Spring: Migrating from Spring Data Neo4j 5 to 6, Part 1",
+    "url": "https://jmhreif.com/blog/2021/migrate-sdn-part1/",
+    "date": "2021-08-12",
+    "year": 2021,
+    "tags": ["spring", "neo4j", "applications", "development", "migration"],
+    "content": "Introduction to the SDN 5 to 6 migration series. Two key differences: 1) Remove/transfer OGM functionality for a lighter footprint, 2) Add reactive support. The migration path follows two steps: SDN5/OGM to SDN6 imperative, then SDN6 imperative to SDN6 reactive.\n\nSDN5+OGM included a separate OGM layer. SDN6 eliminates this, providing Spring transactions out of the box. SDN6 components can be assembled to developer preferences: Java driver alone, driver with Spring Boot, or full SDN. Code available in a GitHub repository with three branches for each migration stage."
+  },
+  {
+    "title": "Cypher Sleuthing: Dealing with Dates, Part 5",
+    "url": "https://jmhreif.com/blog/2021/cypher-sleuthing-dates-part5/",
+    "date": "2021-08-10",
+    "year": 2021,
+    "tags": ["cypher", "query language", "dates", "temporal", "programming"],
+    "content": "Final installment covering APOC temporal functions and their relationship to built-in Cypher functionality. Functions reviewed: apoc.date.add() (add/subtract from epoch time), apoc.date.convert() (convert between time formats), apoc.date.currentTimestamp() (tracks live time, updates inside transactions unlike Cypher), apoc.date.field/fields() (retrieve date components), apoc.date.fromISO8601() (string to epoch), apoc.date.parse() (string to time unit - simpler than Cypher equivalent), apoc.date.parseAsZonedDateTime() (string to temporal with timezone), apoc.date.systemTimezone() (local system timezone), apoc.date.toYears() (epoch to years as floating point), apoc.temporal.format() (format dates as non-ISO8601 strings - no Cypher equivalent), apoc.temporal.formatDuration() (format durations)."
+  },
+  {
+    "title": "Create a Data Marvel with Spring Data Neo4j",
+    "url": "https://jmhreif.com/blog/2021/create-data-marvel-sdn/",
+    "date": "2021-08-02",
+    "year": 2021,
+    "tags": ["spring", "neo4j", "applications", "development", "programming"],
+    "content": "Updated two GitHub projects demonstrating Spring Data Neo4j with a Marvel comics dataset. Two versions: imperative (sdn-marvel-basic) and reactive (sdnrx-marvel-basic). Imperative code keeps connections open until all results return; reactive allows incremental results.\n\nKey differences in reactive version: repository return types use Mono and Flux, controller modifications with event streaming, additional ReactiveNeo4jTransactionManager bean. Spring Data Neo4j supports projections, custom mapping, hierarchies, testing utilities, and auditing."
+  },
+  {
+    "title": "Cypher Sleuthing: Dealing with Dates, Part 4",
+    "url": "https://jmhreif.com/blog/2021/cypher-sleuthing-dates-part4/",
+    "date": "2021-07-27",
+    "year": 2021,
+    "tags": ["cypher", "query language", "dates", "temporal", "programming"],
+    "content": "Converting duration values across different component categories. Three duration groupings: months, days/weeks, and seconds/hours/minutes. Conversions only work within component groups. Practical examples: calculating vacation duration in weeks/days, estimating project hours, determining infant age.\n\nIncludes two coding challenges: finding available calendar dates in a specified month, and creating a text-based progress bar showing weekly advancement through the year. Solutions use unwinding date ranges and the reduce() function for aggregation."
+  },
+  {
+    "title": "Cypher Sleuthing: Dealing with Dates, Part 3",
+    "url": "https://jmhreif.com/blog/2021/cypher-sleuthing-dates-part3/",
+    "date": "2021-07-01",
+    "year": 2021,
+    "tags": ["cypher", "query language", "dates", "temporal", "programming"],
+    "content": "Covers temporal component access and duration conversions. Component access enables cleaner queries like 'orders placed in May across all years'. Three conversion functions: inMonths(), inDays(), and inSeconds() calculate into whole values only with truncated remainders.\n\nDuration component groupings determine valid conversions. Twelve examples demonstrate practical applications from blog post publication duration to medication dose timing. The .minutesOfHour component displays remainder minutes rather than total minutes."
+  },
+  {
+    "title": "Cypher Sleuthing: Dealing with Dates, Part 2",
+    "url": "https://jmhreif.com/blog/2021/cypher-sleuthing-dates-part2/",
+    "date": "2021-04-26",
+    "year": 2021,
+    "tags": ["cypher", "query language", "dates", "temporal", "programming"],
+    "content": "Covers date truncation and duration calculations. Date truncation trims temporal values at a specific point, setting smaller units to defaults. Three examples: truncating at year level for blog posts, month level for incomplete projects, hour level for presentations.\n\nDurations can be expressed through unit-based amounts (P1Y3M10D) or date/time instant values. Practical applications include vacation lengths, medicine dosage frequencies. Calculations combine dates and durations using subtraction, addition, and duration.between() function."
+  },
+  {
+    "title": "Cypher Sleuthing: Dealing with Dates, Part 1",
+    "url": "https://jmhreif.com/blog/2021/cypher-sleuthing-dates-part1/",
+    "date": "2021-04-09",
+    "year": 2021,
+    "tags": ["cypher", "query language", "dates", "temporal", "programming"],
+    "content": "Introduction to temporal handling in Cypher following ISO 8601 standard. Instant types: Date, Time, Datetime, LocalTime, LocalDatetime. Timezones specified via UTC offsets, named timezones, or combined formats.\n\nFunctions: datetime() captures current moment, date() accepts ISO 8601 strings, time() for time values. Components accessible via dot notation. Epoch time conversion using datetime({epochSeconds: value}). APOC functions: apoc.date.format() for epoch to readable format, apoc.date.convertFormat() between string formats, apoc.temporal.toZonedTemporal() for direct conversion to Neo4j temporal values."
+  },
+  {
+    "title": "In the Language Wars, Java Holds Its Own",
+    "url": "https://jmhreif.com/blog/2019/java-holds-its-own/",
+    "date": "2019-11-18",
+    "year": 2019,
+    "tags": ["java", "programming", "97 things", "programming languages", "learning"],
+    "content": "A defense and analysis of Java as a programming language. Java was created in 1995 with C-like syntax following WORA (write once, run anywhere) principle. Downsides: larger deployables (because all dependencies included for portability) and verbose syntax (abstracting C-family low-level details).\n\nWhy the author likes Java: 1) It tells you what you're building and how (explicit over implicit), 2) Widely applicable skill bridging business and technical markets, 3) Enables exploration across all technology stacks. The market is diverse - each developer should decide the best language for the job."
+  },
+  {
+    "title": "Cypher Sleuthing: the CASE statement",
+    "url": "https://jmhreif.com/blog/2019/cypher-sleuthing-case-statement/",
+    "date": "2019-07-24",
+    "year": 2019,
+    "tags": ["cypher", "query language", "case statement", "problem solving", "coding", "programming languages"],
+    "content": "How the Cypher CASE statement works, developed while creating a CSV import guide. Two functional approaches: simple case (comparing expression against multiple values) and generic case (evaluating conditional statements).\n\nPractical example: transforming single-letter business type indicators (P, R, G) into descriptive values (Public, Private, Government). Common mistake: attempting to assign values within THEN clauses rather than returning simple expressions. Three working alternatives: standard CASE syntax, generic CASE with predicates, and a map-based approach using coalesce() function."
+  },
+  {
+    "title": "Cypher Sleuthing: the EAGER operator",
+    "url": "https://jmhreif.com/blog/2019/cypher-sleuthing-eager-operator/",
+    "date": "2019-07-24",
+    "year": 2019,
+    "tags": ["cypher", "query language", "eager operator", "problem solving", "coding", "programming languages"],
+    "content": "The eager operator ensures each query operation doesn't conflict with others. Non-eager processing runs each row to completion before the next (stream-like, kinder to heap). Eager executes operation-by-operation across all rows, putting more pressure on the heap.\n\nSimple example: two MERGE statements with same label invoke eager to prevent conflicts. Using PROFILE keyword reveals eager in query plans. Avoiding eager: divide queries into single operations. Write-write operations don't invoke eager, but write-read-write patterns do because of potential data sync issues. For large datasets, breaking operations into separate queries avoids performance penalties."
+  },
+  {
+    "title": "Getting Past Beginner Stage: How to Get to Intermediate",
+    "url": "https://jmhreif.com/blog/2018/how-to-get-to-intermediate/",
+    "date": "2018-10-18",
+    "year": 2018,
+    "tags": ["career", "story", "inspirational"],
+    "content": "Advice for developers struggling to move past beginner level. The author suggests starting with a dataset that interests you rather than trying to contribute to unfamiliar projects. Using personal interests (TV shows, movies, sports) to find datasets and explore technologies.\n\nThe author pulled Game of Thrones and Lord of the Rings data, loaded it into Neo4j, and discovered insights like non-actors making cameo appearances. Key advice: start by just getting data somewhere and looking at it - curiosity will take over. Break massive projects into small chunks. Learn simple tunes before attempting showpieces. Regularly review how far you've come."
+  },
+  {
+    "title": "How to Build a Career: Telling Your Story",
+    "url": "https://jmhreif.com/blog/2018/how-to-build-a-career/",
+    "date": "2018-08-31",
+    "year": 2018,
+    "tags": ["career", "story", "inspirational"],
+    "content": "Framework for career building through four ingredients: childhood experiences, young adult decisions, present capabilities, and destination goals.\n\nThe author shares how violin lessons developed output evaluation, focus/time-management, and individuality/creativity. Transitioning from music performance degree to computer management degree demonstrated finding overlap between interests. Creating a university orchestra database catalog bridged both fields.\n\nKey messages: evaluate how daily habits write your story, take action in the present to change direction, find how scattered life events connect as career ingredients. Each decision leads to and influences another."
+  },
+  {
+    "title": "How Do You Know If a Graph Database Solves the Problem?",
+    "url": "https://jmhreif.com/blog/2018/how-do-you-know-if-graph-database-solves-the-problem/",
+    "date": "2018-08-08",
+    "year": 2018,
+    "tags": ["graph-database", "tech", "developer"],
+    "content": "When graph databases are NOT appropriate: data lacks meaningful relationships, only transactional writes without relationship analysis, fixed unchanging data models, bulk data scans without known starting points, simple key-value cache lookups, storing large text/binary objects as node properties.\n\nWhen graph databases excel: understanding data relationships matters, customer profiling, fraud detection, network mapping, analytics requiring complex pattern analysis, any scenario where data interconnectedness drives business value."
+  },
+  {
+    "title": "Embedding 2.3 Million Books with Neo4j's Cypher AI Procedures and Ollama",
+    "url": "https://jmhreif.com/blog/2026/cypher-ai-embed/",
+    "date": "2026-03-09",
+    "year": 2026,
+    "tags": ["neo4j", "cypher", "ai", "embeddings", "ollama", "data-loading"],
+    "content": "A walkthrough of generating vector embeddings for 2.3 million Goodreads book descriptions using Neo4j's Cypher AI procedures and a local Ollama model. What seemed simple turned into a multi-step adventure through four main issues.\n\nIssue #1: Configuring Neo4j for Ollama. The ai.* procedures require Neo4j 2025.12+, entries in neo4j.conf and genai.conf, and a CYPHER 25 prefix on queries. The key fix: remove the /v1 suffix from the Ollama base URL in genai.conf (use http://localhost:11434, not http://localhost:11434/v1).\n\nIssue #2: Batching and input length errors. Using ai.text.embedBatch() with CALL IN TRANSACTIONS failed with input length errors regardless of chunk size or model. The problem turned out to be the combination of batching and CALL IN TRANSACTIONS, not the character length itself.\n\nIssue #3: Taming the query. Dropping batching still produced OOM errors due to an EAGER operation in the query plan, revealed by EXPLAIN. Fixes: remove inline WHERE on MATCH, remove unnecessary collect() inside CALL, and switch from embedBatch to the single embed function. Side note: Cypher performs integer division when both operands are integers — multiply by 1.0 to force float division when using ceil().\n\nIssue #4: Tokens != characters. Persistent input length errors traced back to non-Latin languages in the dataset (Arabic, Japanese, Russian, etc.) consuming more tokens per character than the 1 token ~= 3-4 characters approximation assumes. About half the books had no language_code at all.\n\nFinal solution: CALL IN TRANSACTIONS with ON ERROR CONTINUE, which skips rows that error (e.g., token limit exceeded) and keeps processing the rest. The vast majority of 2.3 million books were embedded successfully."
+  },
+  {
+    "title": "What I've Learned in 5 Years as a Developer",
+    "url": "https://jmhreif.com/blog/2018/five-years-as-a-developer/",
+    "date": "2018-05-23",
+    "year": 2018,
+    "tags": ["career", "developer", "learn"],
+    "content": "Ten lessons from five years as a developer: 1) Don't be afraid to ask questions - find the right type of mentor, 2) Try repeatedly and show progress, 3) Develop problem-solving approaches matching your learning style, 4) Manage time effectively - block calendar during peak focus times, 5) Learn to say no and be honest about limitations using triple constraints (time, scope, cost), 6) Languages and tools - everything talks to everything, embrace continuous learning, 7) Best way to learn is to dive in within reason, 8) Learning isn't always structured - shoulder-surfing and informal desk meetings count, 9) You don't have to be the expert, just willing to learn, 10) It's not the job that defines you but how you execute it."
+  },
+  {
+    "title": "What is so exciting about a career in software development?",
+    "url": "https://jmhreif.com/blog/2018/career-in-software-development/",
+    "date": "2018-03-28",
+    "year": 2018,
+    "tags": ["career", "software development", "programmer"],
+    "content": "Six reasons software development careers are exciting: 1) Lifelong learning - like doctors, developers must stay abreast of breakthroughs, 2) Endless possibilities for focus/experience across many areas, 3) You choose your path - the industry cares how experiences shaped you not what they were, 4) Traveling the world virtually or physically through global connectivity, 5) The people - contagious passionate energy with open acceptance of all skill levels, 6) Fueling creativity through colleague discussions, breaks, and switching between projects."
+  }
+]
