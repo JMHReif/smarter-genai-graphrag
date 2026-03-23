@@ -31,13 +31,13 @@ text_splitter = FixedSizeSplitter(chunk_size=500, chunk_overlap=100)
 
 # --- Solution: Node types for blog content ---
 node_types = [
-    "Technology",   # e.g., Neo4j, Spring Boot, Docker, MongoDB
     "Concept",      # e.g., RAG, Vector Embeddings, Knowledge Graphs
-    "Tool",         # e.g., JBang, Homebrew, Git, Maven
+    "Database",     # e.g., Neo4j, MongoDB, Pinecone
     "Framework",    # e.g., Spring AI, Quarkus, LangChain
     "Language",     # e.g., Java, Python, Cypher
-    "Platform",     # e.g., Kubernetes, GitHub, Pinecone
     "Pattern",      # e.g., Microservices, OGM, REST API
+    "Platform",     # e.g., Kubernetes, GitHub, AWS
+    "Tool",         # e.g., JBang, Homebrew, Git, Maven
 ]
 
 kg_builder = SimpleKGPipeline(

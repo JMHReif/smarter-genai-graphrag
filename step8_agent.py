@@ -84,17 +84,20 @@ def query_database(question: str) -> str:
         "USER INPUT: 'Could you find a blog post about $topic' "
         "QUERY: MATCH (b:BlogPost) WHERE ANY(tag IN b.tags WHERE toLower(tag) CONTAINS toLower($topic)) RETURN DISTINCT b.title AS title, b.url AS url",
 
-        "USER INPUT: 'What technologies are mentioned in blog posts about $topic?' "
-        "QUERY: MATCH (b:BlogPost)<-[:FROM_BLOG]-(d:Document)<-[:FROM_DOCUMENT]-(c:Chunk)<-[:FROM_CHUNK]-(e) WHERE ANY(tag IN b.tags WHERE toLower(tag) CONTAINS toLower($topic)) RETURN DISTINCT e.name AS technology, labels(e) AS type",
-
         "USER INPUT: 'How many blog posts are there per year?' "
         "QUERY: MATCH (b:BlogPost) RETURN b.year AS year, count(b) AS postCount ORDER BY year DESC",
 
-        "USER INPUT: 'What topics are covered most?' "
-        "QUERY: MATCH (b:BlogPost) UNWIND b.tags AS tag RETURN tag, count(*) AS count ORDER BY count DESC LIMIT 10",
-
         "USER INPUT: 'Which blog posts mention $technology?' "
         "QUERY: MATCH (b:BlogPost)<-[:FROM_BLOG]-(d:Document)<-[:FROM_DOCUMENT]-(c:Chunk)<-[:FROM_CHUNK]-(e) WHERE toLower(e.name) CONTAINS toLower($technology) RETURN DISTINCT b.title AS title, b.url AS url, b.date AS date",
+
+        "USER INPUT: 'Which topics are covered most?' "
+        "QUERY: MATCH (b:BlogPost) UNWIND b.tags AS tag RETURN tag, count(*) AS count ORDER BY count DESC LIMIT 10",
+
+        "USER INPUT: 'Which frameworks use $database?' "
+        "QUERY: MATCH (f:Framework)-[:USES]->(d:Database) WHERE toLower(d.name) CONTAINS toLower($database) RETURN f.name AS framework",
+
+        "USER INPUT: 'What does $framework build on?' "
+        "QUERY: MATCH (f:Framework)-[:BUILDS_ON]->(base:Framework) WHERE toLower(f.name) CONTAINS toLower($framework) RETURN base.name AS builtOn",
     ]
     retriever = Text2CypherRetriever(
         driver=driver, llm=t2c_llm, neo4j_database=NEO4J_DATABASE,
@@ -111,9 +114,6 @@ system_prompt = (
     "You are an assistant for querying a blog knowledge graph. "
     "Always call get_schema before calling query_database so you have "
     "the current schema available when generating Cypher queries. "
-    "When a tool returns results, you MUST copy and list EVERY item from the Results section "
-    "in your response — do not filter or omit any results. "
-    "If the tool returns 5 items, list all 5. If it returns 10, list all 10."
 )
 agent = create_react_agent(model, tools=[get_schema, search_blogs, query_database], prompt=system_prompt)
 

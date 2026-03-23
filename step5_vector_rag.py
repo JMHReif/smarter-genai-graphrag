@@ -39,9 +39,9 @@ retriever = VectorCypherRetriever(
 rag = GraphRAG(retriever=retriever, llm=llm)
 
 questions = [
-    "What frameworks and tools are used together with Neo4j?",
-    "How do Spring AI and MCP work together to build AI applications?",
-    "What frameworks build on or integrate with Spring Boot?",
+    "What is GraphRAG and why is it useful?",
+    "How does Jennifer describe the benefits of using knowledge graphs for AI?",
+    "What problems does RAG solve in AI applications?",
 ]
 
 for question in questions:

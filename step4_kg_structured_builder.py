@@ -39,32 +39,32 @@ text_splitter = CleanedTextSplitter(chunk_size=500, chunk_overlap=100)
 
 # --- Solution: Full schema definition ---
 node_types = [
-    "Framework",   # e.g., Spring AI, Spring Boot, Quarkus, LangChain
-    "Database",    # e.g., Neo4j, MongoDB, Pinecone
-    "Protocol",    # e.g., MCP, REST API, GraphQL
-    "Concept",     # e.g., RAG, GraphRAG, Vector Embeddings, Knowledge Graph
-    "Tool",        # e.g., Docker, Kubernetes, JBang, Maven
-    "Language",    # e.g., Java, Python, Cypher
+    "Concept",      # e.g., RAG, Vector Embeddings, Knowledge Graphs
+    "Database",     # e.g., Neo4j, MongoDB, Pinecone
+    "Framework",    # e.g., Spring AI, Quarkus, LangChain
+    "Language",     # e.g., Java, Python, Cypher
+    "Pattern",      # e.g., Microservices, OGM, REST API
+    "Platform",     # e.g., Kubernetes, GitHub, AWS
+    "Tool",         # e.g., JBang, Homebrew, Git, Maven
 ]
 
 relationship_types = [
     "USES",
-    "INTEGRATES_WITH",
     "BUILDS_ON",
     "IMPLEMENTS",
 ]
 
 patterns = [
-    ("Framework", "INTEGRATES_WITH", "Framework"),
-    ("Framework", "INTEGRATES_WITH", "Database"),
-    ("Framework", "INTEGRATES_WITH", "Protocol"),
     ("Framework", "BUILDS_ON", "Framework"),
-    ("Framework", "USES", "Language"),
     ("Framework", "USES", "Database"),
+    ("Framework", "USES", "Platform"),
+    ("Framework", "USES", "Language"),
+    ("Framework", "IMPLEMENTS", "Pattern"),
     ("Concept", "USES", "Framework"),
     ("Concept", "USES", "Database"),
-    ("Tool", "INTEGRATES_WITH", "Framework"),
-    ("Framework", "IMPLEMENTS", "Protocol"),
+    ("Concept", "USES", "Language"),
+    ("Platform", "USES", "Tool"),
+    ("Tool", "USES", "Language"),
 ]
 
 kg_builder = SimpleKGPipeline(

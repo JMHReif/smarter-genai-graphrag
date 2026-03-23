@@ -34,7 +34,7 @@ WITH node, score, b,
      collect(DISTINCT e1) AS entityNodes,
      collect(DISTINCT e1.name) AS entities
 UNWIND CASE WHEN entityNodes = [] THEN [null] ELSE entityNodes END AS e1
-OPTIONAL MATCH (e1)-[r:USES|INTEGRATES_WITH|BUILDS_ON|IMPLEMENTS]-(e2)
+OPTIONAL MATCH (e1)-[r:USES|BUILDS_ON|IMPLEMENTS]-(e2)
 WITH node, score, b, entities,
      collect(DISTINCT CASE WHEN e1 IS NOT NULL AND e2 IS NOT NULL
              THEN e1.name + ' -[' + type(r) + ']- ' + e2.name END) AS relationships
@@ -58,9 +58,9 @@ retriever = VectorCypherRetriever(
 rag = GraphRAG(retriever=retriever, llm=llm)
 
 questions = [
-    "What frameworks and tools are used together with Neo4j?",
-    "How do Spring AI and MCP work together to build AI applications?",
-    "What frameworks build on or integrate with Spring Boot?",
+    "What technologies does Spring AI depend on or build upon?",
+    "Which frameworks and tools are connected to Neo4j in the knowledge graph?",
+    "What patterns and concepts are implemented by frameworks in the blogs?",
 ]
 
 for question in questions:
